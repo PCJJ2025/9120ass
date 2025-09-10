@@ -53,7 +53,7 @@ CREATE TABLE Genre(
 );
 
 --6. Track: to store music'core information
-CREATE TABLE Album(
+CREATE TABLE Track(
     track_id SERIAL PRIMARY KEY, --
     track_title VARCHAR(168) NOT NULL, --
     duration INT NOT NULL CHECK (duration > 0), --
@@ -83,13 +83,13 @@ CREATE TABLE Listen_Record(
     customer_id INT REFERENCES Customer(customer_id) ON DELETE CASCADE, --
     track_id INT REFERENCES Track(track_id) ON DELETE CASCADE, --
     listen_count INT NULL DEFAULT 0 CHECK (listen_count >= 0), --
-    PRIMARY KEY (customer_id,teack_id) -- both are primary key
+    PRIMARY KEY (customer_id,track_id) -- both are primary key
 
 );
 
 --10. Review: 
 CREATE TABLE Review(
-    eview_id SERIAL PRIMARY KEY, --
+    review_id SERIAL PRIMARY KEY, --
     customer_id INT NOT NULL REFERENCES Customer(customer_id) ON DELETE CASCADE, --
     track_id INT NOT NULL REFERENCES Track(track_id) ON DELETE CASCADE, --
     rating INT NOT NULL CHECK(rating BETWEEN 1 AND 5), --
@@ -97,10 +97,10 @@ CREATE TABLE Review(
     create_time TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, --
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE, --
     delete_time TIMESTAMP, --
-    delete_reasion TXT, --
+    delete_reason TEXT, --
     staff_id INT REFERENCES Staff(staff_id) ON DELETE SET NULL, --
     CONSTRAINT delete_consistency CHECK(
-        (is_deleted = TRUE AND delete_time IS NOT NULL AND delete_reason IS NOT NULL AND staff_id IS NULL) OR
+        (is_deleted = TRUE AND delete_time IS NOT NULL AND delete_reason IS NOT NULL AND staff_id IS NOT NULL) OR
         (is_deleted = FALSE AND delete_time IS NULL AND delete_reason IS NULL AND staff_id IS NULL)
     ) --
 
@@ -112,7 +112,7 @@ CREATE TABLE Playlist(
     customer_id INT NOT NULL REFERENCES Customer(customer_id) ON DELETE CASCADE, --
     playlist_name VARCHAR(168) NOT NULL, --
     create_time TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, --
-    UNIQUE (custom_id, playlist_name) --
+    UNIQUE (customer_id, playlist_name) --
 
 );
 
@@ -128,7 +128,7 @@ CREATE TABLE Playlist_Track(
 
 --SUPPLEMENT
 ALTER TABLE Album 
---ADD CONSTRAINT fk_popular_track 
+ADD CONSTRAINT fk_popular_track 
 FOREIGN KEY (most_popular_track_id) 
 REFERENCES Track(track_id) 
 ON DELETE SET NULL;  -- NULL when favourate music is cancled
@@ -136,13 +136,13 @@ ON DELETE SET NULL;  -- NULL when favourate music is cancled
 --TRIGGER
 --1. calculate age
 CREATE OR REPLACE FUNCTION calculate_customer_age() --
-RETURN TRIGGER AS $$
+RETURNS TRIGGER AS $$
 BEGIN
 NEW.age = EXTRACT(YEAR FROM CURRENT_DATE) --
 - EXTRACT(YEAR FROM NEW.date_of_birth)
 -CASE
 WHEN (EXTRACT(MONTH FROM CURRENT_DATE) < EXTRACT(MONTH FROM NEW.date_of_birth)) --
-OR (EXTRACT(MONTH FROM CURRENT_DATE) < EXTRACT(MONTH FROM NEW.date_of_birth))
+OR (EXTRACT(MONTH FROM CURRENT_DATE) = EXTRACT(MONTH FROM NEW.date_of_birth))
 AND EXTRACT(DAY FROM CURRENT_DATE) < EXTRACT(DAY FROM NEW.date_of_birth)
 THEN 1
 ELSE 0
